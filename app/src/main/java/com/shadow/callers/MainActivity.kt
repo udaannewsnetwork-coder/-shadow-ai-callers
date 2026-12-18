@@ -178,6 +178,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                     .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                if (selected != "Settings") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("SHADOW", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
@@ -335,6 +336,24 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                     }
                 }
                 Text("Privacy: blocked numbers and call history stay on this phone. SHADOW does not record calls.", color = Color(0xFF929AB5), fontSize = 11.sp)
+                } else {
+                    Text("SETTINGS", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text("App preferences", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("SHADOW AI CALLERS", color = Cyan, fontWeight = FontWeight.Bold)
+                            Text("Version 1.0 • Development build", color = Color(0xFFADB4CC), fontSize = 12.sp)
+                            HorizontalDivider(color = Color(0xFF30364F))
+                            Text("PRIVACY & PERMISSIONS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("• Contacts are read only after you grant permission.\n• Call screening works only when SHADOW is selected as the call-screening app.\n• Block list, spam reports and screened-call history are stored locally.\n• Calls are not recorded and numbers are not uploaded.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
+                            HorizontalDivider(color = Color(0xFF30364F))
+                            Text("DATA MANAGEMENT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Use the Calls section to review screened calls and clear the local history. Clearing history does not remove your block list or spam reports.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
+                            OutlinedButton(onClick = onEnableContactNames, modifier = Modifier.fillMaxWidth()) { Text("Manage contacts permission") }
+                            OutlinedButton(onClick = onEnableScreening, modifier = Modifier.fillMaxWidth()) { Text("Manage call screening role") }
+                        }
+                    }
+                }
             }
         }
     }
