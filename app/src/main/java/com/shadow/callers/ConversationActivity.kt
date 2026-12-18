@@ -31,7 +31,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class ShadowChatMessage(val speaker: String, val text: String, val time: Long)
+internal data class ShadowChatMessage(val speaker: String, val text: String, val time: Long)
 
 private object ShadowChatStore {
     private const val PREFS = "shadow_voice_brain"
