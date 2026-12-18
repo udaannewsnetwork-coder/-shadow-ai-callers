@@ -2,12 +2,11 @@ package com.shadow.callers
 
 import android.content.Context
 
-/**
- * Local-only call protection storage. No phone numbers are uploaded.
- */
+/** Local-only call protection storage. No phone numbers are uploaded. */
 object CallProtectionStore {
     private const val PREFS = "shadow_call_protection"
     private const val KEY_BLOCKED = "blocked_numbers"
+    private const val KEY_SPAM = "reported_spam_numbers"
     private const val KEY_LAST_NUMBER = "last_incoming_number"
     private const val KEY_LAST_TIME = "last_incoming_time"
     private const val KEY_LAST_BLOCKED = "last_call_was_blocked"
@@ -32,6 +31,29 @@ object CallProtectionStore {
     fun removeBlocked(context: Context, number: String) {
         val updated = blockedNumbers(context).toMutableSet().apply { remove(number) }
         prefs(context).edit().putStringSet(KEY_BLOCKED, updated).apply()
+    }
+
+    fun reportedSpamNumbers(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_SPAM, emptySet())?.toSet() ?: emptySet()
+
+    fun reportSpam(context: Context, number: String): Boolean {
+        val normalized = normalize(number)
+        if (normalized.length < 7) return false
+        val updated = reportedSpamNumbers(context).toMutableSet().apply { add(normalized) }
+        prefs(context).edit().putStringSet(KEY_SPAM, updated).apply()
+        return true
+    }
+
+    fun removeSpamReport(context: Context, number: String) {
+        val updated = reportedSpamNumbers(context).toMutableSet().apply { remove(number) }
+        prefs(context).edit().putStringSet(KEY_SPAM, updated).apply()
+    }
+
+    fun isReportedSpam(context: Context, number: String): Boolean {
+        val normalized = normalize(number)
+        return reportedSpamNumbers(context).any { saved ->
+            saved == normalized || (saved.length >= 10 && normalized.endsWith(saved.takeLast(10)))
+        }
     }
 
     fun isBlocked(context: Context, number: String): Boolean {
