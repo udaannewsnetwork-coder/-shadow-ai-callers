@@ -50,6 +50,22 @@ class MainActivity : ComponentActivity() {
         private set
     var voiceReply by mutableStateOf("SHADOW voice assistant is ready.")
     private val contactsPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var pendingDirectCallNumber: String? = null
+    private val callPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val phone = pendingDirectCallNumber
+        pendingDirectCallNumber = null
+        if (granted && !phone.isNullOrBlank()) {
+            try {
+                startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(phone))))
+                voiceReply = "कॉल लगा रहा हूँ।"
+            } catch (_: Exception) {
+                voiceReply = "इस नंबर पर कॉल नहीं लग सकी।"
+            }
+        } else {
+            voiceReply = "सीधे कॉल करने के लिए Phone permission जरूरी है।"
+        }
+        speechEngine?.speak(voiceReply, TextToSpeech.QUEUE_FLUSH, null, "shadow_call_reply")
+    }
     private var speechEngine: TextToSpeech? = null
 
     private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -60,13 +76,25 @@ class MainActivity : ComponentActivity() {
             val command = spoken.trim().lowercase(Locale.ROOT)
             try {
                 when {
-                    command.startsWith("call ") || command.startsWith("कॉल करो ") || command.startsWith("कॉल लगाओ ") -> {
-                        val target = spoken.substringAfter(" ", "").removePrefix("to ").removePrefix("करो ").removePrefix("लगाओ ").trim()
+                    command.startsWith("call ") || command.startsWith("कॉल करो ") || command.startsWith("कॉल लगाओ ") ||
+                        command.endsWith(" को कॉल करो") || command.endsWith(" को कॉल लगाओ") -> {
+                        val target = when {
+                            command.startsWith("call ") -> spoken.substringAfter(" ", "").removePrefix("to ").trim()
+                            command.startsWith("कॉल करो ") -> spoken.substringAfter("कॉल करो ", "").trim()
+                            command.startsWith("कॉल लगाओ ") -> spoken.substringAfter("कॉल लगाओ ", "").trim()
+                            command.endsWith(" को कॉल करो") -> spoken.dropLast(" को कॉल करो".length).trim()
+                            else -> spoken.dropLast(" को कॉल लगाओ".length).trim()
+                        }
                         val phone = resolvePhoneNumber(target)
                         if (phone != null) {
-                            voiceReply = "डायलर खोल रहा हूँ। कॉल करने से पहले नंबर जाँचकर Call दबाएँ।"
-                            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone))))
-                        } else {
+                            voiceReply = "सीधे कॉल लगा रहा हूँ।"
+                            if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                                startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(phone))))
+                            } else {
+                                pendingDirectCallNumber = phone
+                                callPermissionLauncher.launch(Manifest.permission.CALL_PHONE)
+                            }
+                        } else if (!voiceReply.contains("एक से अधिक") && !voiceReply.contains("Contacts permission")) {
                             voiceReply = "यह नाम या नंबर नहीं मिला। कृपया संपर्क का सही नाम या नंबर बोलें।"
                         }
                     }
@@ -134,9 +162,13 @@ class MainActivity : ComponentActivity() {
             voiceReply = "संपर्क के नाम से कॉल या मैसेज करने के लिए Contacts permission दें, या नंबर बोलें।"
             return null
         }
-        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER)
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER
+        )
         val selection = ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?"
         val selectionArgs = arrayOf("%$target%")
+        val matches = mutableListOf<Pair<String, String>>()
         contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             projection,
@@ -144,9 +176,25 @@ class MainActivity : ComponentActivity() {
             selectionArgs,
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
         )?.use { cursor ->
-            if (cursor.moveToFirst()) return cursor.getString(0)
+            val nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameIndex).orEmpty()
+                val phone = cursor.getString(numberIndex).orEmpty()
+                if (phone.isNotBlank()) matches.add(name to phone)
+            }
         }
-        return null
+        val exactMatches = matches.filter { it.first.equals(target, ignoreCase = true) }
+        val candidates = (if (exactMatches.isNotEmpty()) exactMatches else matches)
+            .distinctBy { it.second.filter { ch -> ch.isDigit() } }
+        return when {
+            candidates.size == 1 -> candidates.first().second
+            candidates.size > 1 -> {
+                voiceReply = "एक से अधिक संपर्क मिले। कृपया पूरा नाम बोलें।"
+                null
+            }
+            else -> null
+        }
     }
 
     private fun requestContactPermission() {
