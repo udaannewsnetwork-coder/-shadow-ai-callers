@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     var recognizedSpeech by mutableStateOf("Tap the microphone and speak.")
         private set
     var voiceReply by mutableStateOf("SHADOW voice assistant is ready.")
+    private val contactsPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
         private set
     private var speechEngine: TextToSpeech? = null
 
@@ -73,9 +74,16 @@ class MainActivity : ComponentActivity() {
             ShadowApp(
                 onEnableScreening = { requestScreeningRole() },
                 onStartVoice = { requestVoiceInput() },
+                onEnableContactNames = { requestContactPermission() },
                 recognizedSpeech = recognizedSpeech,
                 voiceReply = voiceReply
             )
+        }
+    }
+
+    private fun requestContactPermission() {
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
 
@@ -130,7 +138,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, recognizedSpeech: String, voiceReply: String) {
+private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, onEnableContactNames: () -> Unit, recognizedSpeech: String, voiceReply: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf("Home") }
     var blocked by remember { mutableStateOf(CallProtectionStore.blockedNumbers(context)) }
@@ -138,6 +146,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, r
     var number by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
+    val lastName = remember(refresh) { CallProtectionStore.lastIncomingName(context) }
     val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
     val callHistory = remember(refresh) { CallProtectionStore.callHistory(context) }
 
@@ -197,6 +206,10 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, r
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Last incoming number", color = Cyan, fontWeight = FontWeight.Bold)
                         Text(if (lastNumber.isBlank()) "No incoming call captured yet" else lastNumber, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        if (lastNumber.isNotBlank()) {
+                            Text(if (lastName.isBlank()) "Name not found in your contacts" else lastName, color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(onClick = onEnableContactNames) { Text("Enable contact name matching") }
                         if (lastNumber.isNotBlank()) {
                             Text(if (lastBlocked) "SHADOW blocked this number" else "Call was allowed", color = if (lastBlocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0), fontSize = 12.sp)
                         }
@@ -309,7 +322,8 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, r
                                         tint = if (entry.blocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0)
                                     )
                                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                        Text(entry.number.ifBlank { "Private / unavailable number" }, color = Color.White, fontWeight = FontWeight.Medium)
+                                        Text(entry.displayName.ifBlank { entry.number.ifBlank { "Private / unavailable number" } }, color = Color.White, fontWeight = FontWeight.Medium)
+                                        Text(entry.number, color = Color(0xFFD7D8EA), fontSize = 11.sp)
                                         Text(SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(entry.timestamp)), color = Color(0xFFADB4CC), fontSize = 11.sp)
                                     }
                                     Text(if (entry.blocked) "Blocked" else "Allowed", color = if (entry.blocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0), fontSize = 11.sp)
