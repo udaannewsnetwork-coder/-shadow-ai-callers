@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
             try {
                 when {
                     command.startsWith("call ") || command.startsWith("कॉल करो ") || command.startsWith("कॉल लगाओ ") -> {
-                        val target = spoken.substringAfter(" ", "").removePrefix("करो ").removePrefix("लगाओ ").trim()
+                        val target = spoken.substringAfter(" ", "").removePrefix("to ").removePrefix("करो ").removePrefix("लगाओ ").trim()
                         val phone = resolvePhoneNumber(target)
                         if (phone != null) {
                             voiceReply = "डायलर खोल रहा हूँ। कॉल करने से पहले नंबर जाँचकर Call दबाएँ।"
@@ -77,8 +77,15 @@ class MainActivity : ComponentActivity() {
                             command.startsWith("मैसेज ") -> spoken.substringAfter("मैसेज ", "")
                             else -> spoken.substringAfter("संदेश ", "")
                         }.trim()
-                        val parts = raw.split(Regex("\\s+"), limit = 2)
-                        val phone = if (parts.isNotEmpty()) resolvePhoneNumber(parts[0]) else null
+                        val englishParts = raw.split(Regex("\\s+say(?:ing)?\\s+", RegexOption.IGNORE_CASE), limit = 2)
+                        val hindiParts = raw.split(" को ", limit = 2)
+                        val parts = when {
+                            englishParts.size == 2 -> englishParts
+                            hindiParts.size == 2 -> hindiParts
+                            else -> raw.split(Regex("\\s+"), limit = 2)
+                        }
+                        val recipient = parts.firstOrNull()?.removePrefix("to ")?.trim().orEmpty()
+                        val phone = if (recipient.isNotBlank()) resolvePhoneNumber(recipient) else null
                         val body = if (parts.size > 1) parts[1].trim() else ""
                         if (phone != null && body.isNotBlank()) {
                             voiceReply = "मैसेज ऐप खोल रहा हूँ। भेजने से पहले मैसेज जाँचकर Send दबाएँ।"
@@ -395,7 +402,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                         Button(onClick = onStartVoice, modifier = Modifier.fillMaxWidth()) {
                             Text("Start voice assistant")
                         }
-                        Text("Try saying: समय बताओ • आज की तारीख • Call 9876543210 • Message 9876543210 Hello • Calls खोलो • Dialer खोलो • Phone Settings खोलो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text("Try saying: समय बताओ • आज की तारीख • Call 9876543210 • Message to Rahul saying Hello • मैसेज Rahul को नमस्ते • Calls खोलो • Dialer खोलो • Phone Settings खोलो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
                         Text("बोलें: Call 9876543210 या Message 9876543210 Hello। Contact name के लिए Contacts permission जरूरी है। SHADOW Dialer या SMS composer खोलेगा; कॉल/मैसेज भेजने से पहले आपको खुद पुष्टि करनी होगी।", color = Color(0xFFADB4CC), fontSize = 11.sp)
                     }
                 }
