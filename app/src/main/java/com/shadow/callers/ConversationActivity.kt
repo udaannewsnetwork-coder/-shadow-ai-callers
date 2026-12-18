@@ -67,7 +67,6 @@ class ConversationActivity : ComponentActivity() {
     private var speechEngine: TextToSpeech? = null
     private var pendingReply: String? = null
     private val messages = mutableStateListOf<ShadowChatMessage>()
-    private var apiToken by mutableStateOf("")
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchSpeechInput()
     }
@@ -79,7 +78,6 @@ class ConversationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         messages.addAll(ShadowChatStore.load(this))
-        apiToken = ShadowAiClient.token(this)
         if (messages.isEmpty()) {
             messages.add(ShadowChatMessage("SHADOW", "नमस्ते! मैं SHADOW हूँ। मुझसे हिंदी या English में बात करें। अभी मेरा Voice Brain offline basic mode में काम करता है।", System.currentTimeMillis()))
         }
@@ -97,11 +95,6 @@ class ConversationActivity : ComponentActivity() {
                 messages = messages,
                 onSend = { sendMessage(it) },
                 onMic = { requestSpeechInput() },
-                onConnect = { token ->
-                    apiToken = token
-                    ShadowAiClient.saveToken(this, token)
-                },
-                connected = apiToken.isNotBlank(),
                 onClear = {
                     messages.clear()
                     ShadowChatStore.clear(this)
@@ -138,15 +131,11 @@ class ConversationActivity : ComponentActivity() {
         if (question.isBlank()) return
         messages.add(ShadowChatMessage("YOU", question, System.currentTimeMillis()))
         ShadowChatStore.save(this, messages)
-        if (apiToken.isBlank()) {
-            addAssistantMessage("Cloud AI अभी connect नहीं है। ऊपर Connect AI दबाकर access key डालें।")
-            return
-        }
         val history = messages.takeLast(20).filter { it.speaker == "YOU" || it.speaker == "SHADOW" }
             .map { (if (it.speaker == "YOU") "user" else "assistant") to it.text }
         Thread {
             try {
-                val answer = ShadowAiClient.chat(this, history)
+                val answer = ShadowAiClient.chat(history)
                 runOnUiThread { addAssistantMessage(answer); ShadowChatStore.save(this, messages) }
             } catch (error: Exception) {
                 runOnUiThread { addAssistantMessage("Cloud AI से जवाब नहीं मिला: " + (error.message ?: "Network error") + "। Internet और AI key जाँचें।") }
@@ -215,13 +204,9 @@ private fun ConversationScreen(
     messages: List<ShadowChatMessage>,
     onSend: (String) -> Unit,
     onMic: () -> Unit,
-    onConnect: (String) -> Unit,
-    connected: Boolean,
     onClear: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
-    var showConnect by remember { mutableStateOf(false) }
-    var tokenInput by remember { mutableStateOf("") }
     MaterialTheme(colorScheme = darkColorScheme(
         background = Color(0xFF090B16),
         surface = Color(0xFF171B2D),
@@ -239,9 +224,7 @@ private fun ConversationScreen(
                         }
                     },
                     actions = {
-                        TextButton(onClick = { tokenInput = ""; showConnect = true }) {
-                            Text(if (connected) "AI Connected" else "Connect AI")
-                        }
+                        Text("AI READY", color = Color(0xFF38BDF8), fontSize = 12.sp)
                         TextButton(onClick = onClear) { Text("Clear chat") }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF171B2D), titleContentColor = Color.White)
@@ -301,26 +284,6 @@ private fun ConversationScreen(
                     }
                 }
             }
-        }
-        if (showConnect) {
-            AlertDialog(
-                onDismissRequest = { showConnect = false },
-                title = { Text("Connect SHADOW Cloud AI") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Cloud AI access key डालें। यह key इसी फोन की private app storage में रखी जाएगी।")
-                        OutlinedTextField(value = tokenInput, onValueChange = { tokenInput = it },
-                            label = { Text("AI access key") }, singleLine = true)
-                    }
-                },
-                confirmButton = {
-                    TextButton(enabled = tokenInput.isNotBlank(), onClick = {
-                        onConnect(tokenInput.trim())
-                        showConnect = false
-                    }) { Text("Save & connect") }
-                },
-                dismissButton = { TextButton(onClick = { showConnect = false }) { Text("Cancel") } }
-            )
         }
     }
 }
