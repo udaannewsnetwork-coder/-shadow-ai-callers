@@ -5,6 +5,8 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import java.util.Locale
@@ -55,9 +57,36 @@ class MainActivity : ComponentActivity() {
         if (result.resultCode == RESULT_OK && !spoken.isNullOrBlank()) {
             recognizedSpeech = spoken
             voiceReply = makeVoiceReply(spoken)
-            val command = spoken.lowercase(Locale.ROOT)
+            val command = spoken.trim().lowercase(Locale.ROOT)
             try {
                 when {
+                    command.startsWith("call ") || command.startsWith("कॉल करो ") || command.startsWith("कॉल लगाओ ") -> {
+                        val target = spoken.substringAfter(" ", "").removePrefix("करो ").removePrefix("लगाओ ").trim()
+                        val phone = resolvePhoneNumber(target)
+                        if (phone != null) {
+                            voiceReply = "डायलर खोल रहा हूँ। कॉल करने से पहले नंबर जाँचकर Call दबाएँ।"
+                            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone))))
+                        } else {
+                            voiceReply = "यह नाम या नंबर नहीं मिला। कृपया संपर्क का सही नाम या नंबर बोलें।"
+                        }
+                    }
+                    command.startsWith("message ") || command.startsWith("sms ") || command.startsWith("मैसेज ") || command.startsWith("संदेश ") -> {
+                        val raw = when {
+                            command.startsWith("message ") -> spoken.substringAfter("message ", "")
+                            command.startsWith("sms ") -> spoken.substringAfter("sms ", "")
+                            command.startsWith("मैसेज ") -> spoken.substringAfter("मैसेज ", "")
+                            else -> spoken.substringAfter("संदेश ", "")
+                        }.trim()
+                        val parts = raw.split(Regex("\\s+"), limit = 2)
+                        val phone = if (parts.isNotEmpty()) resolvePhoneNumber(parts[0]) else null
+                        val body = if (parts.size > 1) parts[1].trim() else ""
+                        if (phone != null && body.isNotBlank()) {
+                            voiceReply = "मैसेज ऐप खोल रहा हूँ। भेजने से पहले मैसेज जाँचकर Send दबाएँ।"
+                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(phone))).putExtra("sms_body", body))
+                        } else {
+                            voiceReply = "मैसेज के लिए बोलें: Message 9876543210 Hello, कैसे हो।"
+                        }
+                    }
                     command.contains("dialer") || command.contains("डायलर") || command.contains("नंबर मिलाने") ->
                         startActivity(Intent(Intent.ACTION_DIAL))
                     command.contains("phone settings") || command.contains("फोन सेटिंग") ->
@@ -89,6 +118,28 @@ class MainActivity : ComponentActivity() {
                 voiceReply = voiceReply
             )
         }
+    }
+
+    private fun resolvePhoneNumber(target: String): String? {
+        val digits = target.filter { it.isDigit() || it == '+' }
+        if (digits.count { it.isDigit() } >= 7) return digits
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            voiceReply = "संपर्क के नाम से कॉल या मैसेज करने के लिए Contacts permission दें, या नंबर बोलें।"
+            return null
+        }
+        val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER)
+        val selection = ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?"
+        val selectionArgs = arrayOf("%$target%")
+        contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            projection,
+            selection,
+            selectionArgs,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) return cursor.getString(0)
+        }
+        return null
     }
 
     private fun requestContactPermission() {
@@ -344,8 +395,8 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                         Button(onClick = onStartVoice, modifier = Modifier.fillMaxWidth()) {
                             Text("Start voice assistant")
                         }
-                        Text("Try saying: समय बताओ • आज की तारीख • Calls खोलो • AI खोलो • Home खोलो • Settings खोलो • Dialer खोलो • Phone Settings खोलो • तुम कौन हो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
-                        Text("Basic Hindi speech recognition, spoken replies, date/time answers and in-app navigation commands are enabled. This is not yet a full internet-connected AI.", color = Color(0xFFADB4CC), fontSize = 11.sp)
+                        Text("Try saying: समय बताओ • आज की तारीख • Call 9876543210 • Message 9876543210 Hello • Calls खोलो • Dialer खोलो • Phone Settings खोलो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text("बोलें: Call 9876543210 या Message 9876543210 Hello। Contact name के लिए Contacts permission जरूरी है। SHADOW Dialer या SMS composer खोलेगा; कॉल/मैसेज भेजने से पहले आपको खुद पुष्टि करनी होगी।", color = Color(0xFFADB4CC), fontSize = 11.sp)
                     }
                 }
                 }
