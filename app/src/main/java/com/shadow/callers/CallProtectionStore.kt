@@ -11,6 +11,7 @@ object CallProtectionStore {
     private const val KEY_LAST_TIME = "last_incoming_time"
     private const val KEY_LAST_BLOCKED = "last_call_was_blocked"
     private const val KEY_HISTORY = "screened_call_history"
+    private const val KEY_HISTORY = "screened_call_history"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -64,27 +65,28 @@ object CallProtectionStore {
         }
     }
 
-    data class ScreenedCall(val number: String, val timestamp: Long, val blocked: Boolean)
+    data class ScreenedCall(val number: String, val timestamp: Long, val blocked: Boolean, val displayName: String = "")
 
     fun callHistory(context: Context): List<ScreenedCall> =
         prefs(context).getStringSet(KEY_HISTORY, emptySet()).orEmpty()
             .mapNotNull { row ->
                 val parts = row.split("|", limit = 3)
-                if (parts.size != 3) null else {
+                if (parts.size < 3) null else {
                     val timestamp = parts[0].toLongOrNull() ?: return@mapNotNull null
-                    ScreenedCall(parts[2], timestamp, parts[1] == "1")
+                    ScreenedCall(parts[2], timestamp, parts[1] == "1", parts.getOrElse(3) { "" })
                 }
             }
             .sortedByDescending { it.timestamp }
 
-    fun saveIncoming(context: Context, number: String, blocked: Boolean) {
+    fun saveIncoming(context: Context, number: String, blocked: Boolean, displayName: String = "") {
         val now = System.currentTimeMillis()
         val history = callHistory(context).toMutableList()
-        history.add(ScreenedCall(number, now, blocked))
+        history.add(ScreenedCall(number, now, blocked, displayName))
         val rows = history.sortedByDescending { it.timestamp }.take(50)
-            .map { it.timestamp.toString() + "|" + (if (it.blocked) "1" else "0") + "|" + it.number }.toSet()
+            .map { it.timestamp.toString() + "|" + (if (it.blocked) "1" else "0") + "|" + it.number + "|" + it.displayName.replace("|", " ") }.toSet()
         prefs(context).edit()
             .putString(KEY_LAST_NUMBER, number)
+            .putString("last_incoming_name", displayName)
             .putLong(KEY_LAST_TIME, now)
             .putBoolean(KEY_LAST_BLOCKED, blocked)
             .putStringSet(KEY_HISTORY, rows)
@@ -93,6 +95,9 @@ object CallProtectionStore {
 
     fun lastIncoming(context: Context): String =
         prefs(context).getString(KEY_LAST_NUMBER, "").orEmpty()
+
+    fun lastIncomingName(context: Context): String =
+        prefs(context).getString("last_incoming_name", "").orEmpty()
 
     fun lastCallWasBlocked(context: Context): Boolean =
         prefs(context).getBoolean(KEY_LAST_BLOCKED, false)
