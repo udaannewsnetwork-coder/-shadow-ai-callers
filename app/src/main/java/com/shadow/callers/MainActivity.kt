@@ -522,6 +522,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                             Text("Use the Calls section to review screened calls and clear the local history. Clearing history does not remove your block list or spam reports.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
                             OutlinedButton(onClick = onEnableContactNames, modifier = Modifier.fillMaxWidth()) { Text("Manage contacts permission") }
                             OutlinedButton(onClick = onEnableScreening, modifier = Modifier.fillMaxWidth()) { Text("Manage call screening role") }
+                            Button(onClick = { context.startActivity(Intent(context, ReceptionistActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) { Text("Open AI Receptionist & Call Chats") }
                             OutlinedButton(onClick = onEnableDialer, modifier = Modifier.fillMaxWidth()) { Text("Enable SHADOW call controls (default dialer)") }
                             Text("Default dialer role is required for SHADOW to show incoming-call and answer/end controls.", color = Color(0xFFADB4CC), fontSize = 11.sp)
                         }
