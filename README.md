@@ -13,6 +13,10 @@ Android-first calling assistant built with Kotlin and Jetpack Compose.
 - Last screened number and allow/block result shown in the app
 - No call audio recording and no phone-number cloud upload
 
+## New development
+- Cloudflare Workers AI chat client integrated into the Voice Brain UI (requires one-time `SHADOW_API_TOKEN` secret setup; see `docs/SHADOW_CLOUD_AI_SETUP.md`).
+- Chat requests use the existing `shadow-ai-api` Worker; the token is entered in-app and is not hardcoded in the APK.
+
 ## Planned modules
 1. Verified caller-name and spam reputation lookup
 2. Expanded spam/fraud protection and user controls
