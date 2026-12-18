@@ -2,7 +2,7 @@
 
 **Last updated: 18 December 2026**
 
-These draft terms apply to the current SHADOW AI CALLERS development build. By using the app, you agree to use it lawfully and responsibly. The publisher must add its legal identity and a support contact before public release.
+These draft terms apply to the current SHADOW AI CALLERS development build. By using the app, you agree to use it lawfully and responsibly. The publisher identity and support contact are listed below.
 
 ## 1. What SHADOW does
 
@@ -42,9 +42,9 @@ To the extent permitted by applicable law, the app and AI features are provided 
 
 ## 10. Publisher and contact
 
-**Publisher legal name: TO BE ADDED BEFORE PUBLIC RELEASE.**
+**Publisher name provided: Praveen**
 
-**Support contact: TO BE ADDED BEFORE PUBLIC RELEASE.**
+**Support contact: udaannewsnetwork@gmail.com**
 
 ---
 
