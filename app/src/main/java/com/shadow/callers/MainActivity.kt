@@ -144,6 +144,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
     var spamNumbers by remember { mutableStateOf(CallProtectionStore.reportedSpamNumbers(context)) }
     var number by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
     val lastName = remember(refresh) { CallProtectionStore.lastIncomingName(context) }
     val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
@@ -309,6 +310,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Screened incoming calls", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
                             TextButton(onClick = { refresh++ }) { Text("Refresh") }
+                            TextButton(onClick = { showClearHistoryDialog = true }, enabled = callHistory.isNotEmpty()) { Text("Clear") }
                         }
                         if (callHistory.isEmpty()) {
                             Text("No screened calls recorded yet.", color = Color(0xFFADB4CC), fontSize = 12.sp)
@@ -332,11 +334,28 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                         Text("This history contains calls SHADOW screened, not every call on your phone.", color = Color(0xFFADB4CC), fontSize = 11.sp)
                     }
                 }
-                FeatureCard(Icons.Default.SmartToy, "AI voice assistant", "Voice commands and assistant conversations will be added after caller protection modules.", "Next module", {})
-                Text("Privacy: blocked numbers and the last screened number stay on this phone. SHADOW does not record calls.", color = Color(0xFF929AB5), fontSize = 11.sp)
+                Text("Privacy: blocked numbers and call history stay on this phone. SHADOW does not record calls.", color = Color(0xFF929AB5), fontSize = 11.sp)
             }
         }
     }
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = { Text("Clear call history?") },
+            text = { Text("This removes SHADOW’s locally saved screened-call history and last-call details. Your block list and spam reports will stay unchanged.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    CallProtectionStore.clearCallHistory(context)
+                    showClearHistoryDialog = false
+                    refresh++
+                }) { Text("Clear history") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
 }
 
 @Composable
