@@ -220,7 +220,7 @@ private fun ConversationScreen(
                     title = {
                         Column {
                             Text("SHADOW VOICE BRAIN", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("Offline conversation • Basic mode", fontSize = 11.sp, color = Color(0xFFADB4CC))
+                            Text("Cloud AI • Internet required", fontSize = 11.sp, color = Color(0xFFADB4CC))
                         }
                     },
                     actions = {
