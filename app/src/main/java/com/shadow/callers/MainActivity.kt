@@ -298,6 +298,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
     var number by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showClearAllDataDialog by remember { mutableStateOf(false) }
     var aiConsentEnabled by remember { mutableStateOf(context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).getBoolean("ai_data_consent", false)) }
     var privacyRefresh by remember { mutableIntStateOf(0) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
@@ -550,9 +551,11 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                                     StatusLine("Default dialer role", dialerEnabled)
                                     StatusLine("Cloud AI chat consent", aiConsentEnabled)
                                     HorizontalDivider(color = Color(0xFF30364F))
-                                    Text("Stored on this phone", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Stored on this phone • refresh ${privacyRefresh}", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     Text("Blocked numbers: ${CallProtectionStore.blockedNumbers(context).size}  •  Spam reports: ${CallProtectionStore.reportedSpamNumbers(context).size}\nScreened calls: ${CallProtectionStore.callHistory(context).size}  •  Notes: ${NoteStore.getAll(context).size}\nReminders: ${ReminderStore.all(context).size}  •  Receptionist transcripts: ${ReceptionistStore.conversations(context).size}", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
                                     OutlinedButton(onClick = { privacyRefresh++ }, modifier = Modifier.fillMaxWidth()) { Text("Refresh privacy status") }
+                                    OutlinedButton(onClick = { showClearAllDataDialog = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))) { Text("Clear all local SHADOW data") }
+                                    Text("This deletes SHADOW's saved block/spam lists, screened-call history, notes, reminders, receptionist transcripts and AI chat history from this phone. It does not delete data already sent to Cloudflare or change Android permissions.", color = Color(0xFFFFC078), fontSize = 11.sp, lineHeight = 16.sp)
                                     OutlinedButton(onClick = {
                                         val settingsIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
                                         context.startActivity(settingsIntent)
@@ -584,6 +587,32 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                 }
             }
         }
+    }
+    if (showClearAllDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearAllDataDialog = false },
+            title = { Text("Delete all local SHADOW data?") },
+            text = { Text("This permanently clears your SHADOW block list, spam reports, screened-call history, notes, reminders (and cancels their alarms), receptionist transcripts and AI chat history from this phone. Cloud AI consent will also be withdrawn. Android permissions and role settings will not change. Data already sent to Cloudflare or other services is not deleted by this action.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    CallProtectionStore.clearAll(context)
+                    NoteStore.clear(context)
+                    ReminderStore.clear(context)
+                    ReceptionistStore.clear(context)
+                    ShadowChatStore.clearForPrivacy(context)
+                    context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).edit().putBoolean("ai_data_consent", false).apply()
+                    aiConsentEnabled = false
+                    blocked = emptySet()
+                    spamNumbers = emptySet()
+                    refresh++
+                    privacyRefresh++
+                    showClearAllDataDialog = false
+                }) { Text("Delete all local data", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllDataDialog = false }) { Text("Cancel") }
+            }
+        )
     }
     if (showClearHistoryDialog) {
         AlertDialog(
