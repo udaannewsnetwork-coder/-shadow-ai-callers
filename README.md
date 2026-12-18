@@ -41,3 +41,8 @@ The GitHub Actions workflow is configured to build the APK on pushes to `main`.
 - Android call screening does not provide unrestricted access to call audio. Voice assistant and any call-audio features must respect Android permissions, user consent, applicable law, and device/OEM limitations.
 - The AI chat endpoint has passed a live health/chat smoke test; this does not replace full device, security, load, billing, or Play Store testing.
 - This is an in-progress build, not a production-signed release.
+
+## Privacy and terms
+- [Privacy Policy draft](docs/PRIVACY_POLICY.md)
+- [Terms of Use draft](docs/TERMS_OF_USE.md)
+- A publisher/support contact must be added and the drafts reviewed against the final release before public distribution.
