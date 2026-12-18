@@ -1,31 +1,25 @@
-# SHADOW Cloud AI connection
+# SHADOW public Cloud AI
 
-SHADOW's Android Voice Brain calls the existing Cloudflare Worker:
+The Android app is configured to use the public SHADOW chat endpoint:
 
-- Endpoint: `https://shadow-ai-api.udaannewsnetwork.workers.dev/api/chat`
 - Worker: `shadow-ai-api`
-- AI provider: Cloudflare Workers AI
-- Chat route: `POST /api/chat`
-- Health route: `GET /health`
+- Endpoint: `https://shadow-ai-api.udaannewsnetwork.workers.dev/api/chat`
+- Provider: Cloudflare Workers AI
+- Model: `@cf/meta/llama-3.1-8b-instruct`
 
-## One-time Cloudflare secret setup
+## End-user setup
 
-The Worker checks the `SHADOW_API_TOKEN` secret before accepting chat requests. The secret is not currently present on the Worker, so chat requests will be rejected until it is added.
+No end user should enter a Cloudflare secret, API key, or access token. The Android client sends chat requests directly to the SHADOW Worker. The Cloudflare AI binding remains server-side.
 
-1. Open Cloudflare Dashboard and select **Workers & Pages**.
-2. Open the existing Worker **shadow-ai-api**.
-3. Open **Settings → Variables and Secrets**.
-4. Add a **Secret** named exactly `SHADOW_API_TOKEN`.
-5. Use a strong, unique random value of at least 32 bytes. Do not reuse your Cloudflare account password or another service's key.
-6. Save the secret and deploy the updated Worker version if the dashboard asks.
-7. In SHADOW AI CALLERS, open **AI → SHADOW Voice Brain → Connect AI** and enter that same value. It is stored in the app's private local preferences and is not committed to this repository.
+## Server-side controls and launch warning
 
-Never put the secret in GitHub source code, screenshots, or public messages. If it is exposed, rotate the secret in Cloudflare and update the value in the app.
+The Worker rejects oversized/invalid chat requests and currently applies a best-effort in-memory limit of 12 requests per client IP per minute. This in-memory counter is per Worker isolate and is not a durable/global abuse-control system. Before a nationwide public launch, configure Cloudflare Rate Limiting (or a durable shared limiter), monitor Workers AI usage, and set billing/usage alerts or limits where available. A public endpoint can be abused and AI usage may incur charges; do not advertise unlimited free AI.
 
-## Chat API format
+The `SHADOW_API_TOKEN` secret was previously used by the private prototype. It is not required by the public Android client. Never put a provider secret in the APK or GitHub source.
 
-Request:
+## Chat API
 
+POST JSON:
 ```json
 {
   "messages": [
@@ -34,11 +28,9 @@ Request:
 }
 ```
 
-The Worker returns `{ "reply": "..." }`. The Android client sends the most recent 20 chat messages. The Worker currently limits requests to 12 per client IP per minute and validates message count and size.
+Success response:
+```json
+{ "reply": "..." }
+```
 
-## Current limitations
-
-- This connects text chat to the Cloudflare AI model. Speech input and spoken replies remain Android speech recognition and Text-to-Speech.
-- AI responses require an internet connection.
-- Cloudflare Workers AI usage is subject to the account's current free allocation, model availability, and pricing. Do not assume unlimited free usage.
-- Cellular call audio and the AI receptionist are separate integrations; this chat connection does not automatically answer or listen to SIM calls.
+The client sends up to the latest 20 chat turns. AI replies require internet access. Speech input and spoken replies use Android speech recognition and Text-to-Speech; availability and language packs depend on the device. Cellular call audio and AI receptionist/telephony remain separate integrations.
