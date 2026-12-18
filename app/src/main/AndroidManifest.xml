@@ -29,6 +29,7 @@
                 <data android:scheme="tel" />
             </intent-filter>
         </activity>
+        <activity android:name=".ReceptionistActivity" android:exported="false" />
         <activity
             android:name=".CallControlActivity"
             android:exported="false"
