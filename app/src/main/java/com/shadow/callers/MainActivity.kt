@@ -299,6 +299,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
     var refresh by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var aiConsentEnabled by remember { mutableStateOf(context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).getBoolean("ai_data_consent", false)) }
+    var privacyRefresh by remember { mutableIntStateOf(0) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
     val lastName = remember(refresh) { CallProtectionStore.lastIncomingName(context) }
     val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
@@ -526,6 +527,38 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                             Text("Version 1.0 • Development build", color = Color(0xFFADB4CC), fontSize = 12.sp)
                             HorizontalDivider(color = Color(0xFF30364F))
                             Text("PRIVACY & PERMISSIONS", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("PRIVACY DASHBOARD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Permission and privacy status on this device. Tap Refresh after changing Android permissions.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF101426)), shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    val contactsGranted = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+                                    val microphoneGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                                    val notificationsGranted = Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                                    val roleManager = context.getSystemService(Context.ROLE_SERVICE) as RoleManager
+                                    val screeningEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+                                    val dialerEnabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && roleManager.isRoleHeld(RoleManager.ROLE_DIALER)
+                                    @Composable fun StatusLine(label: String, enabled: Boolean) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(label, Modifier.weight(1f), color = Color.White, fontSize = 13.sp)
+                                            Text(if (enabled) "Enabled" else "Not enabled", color = if (enabled) Color(0xFF9BE7B0) else Color(0xFFFFC078), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                    StatusLine("Contacts permission", contactsGranted)
+                                    StatusLine("Microphone permission", microphoneGranted)
+                                    StatusLine("Notifications permission", notificationsGranted)
+                                    StatusLine("Call screening role", screeningEnabled)
+                                    StatusLine("Default dialer role", dialerEnabled)
+                                    StatusLine("Cloud AI chat consent", aiConsentEnabled)
+                                    HorizontalDivider(color = Color(0xFF30364F))
+                                    Text("Stored on this phone", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Blocked numbers: ${CallProtectionStore.blockedNumbers(context).size}  •  Spam reports: ${CallProtectionStore.reportedSpamNumbers(context).size}\nScreened calls: ${CallProtectionStore.callHistory(context).size}  •  Notes: ${NoteStore.getAll(context).size}\nReminders: ${ReminderStore.all(context).size}  •  Receptionist transcripts: ${ReceptionistStore.conversations(context).size}", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
+                                    OutlinedButton(onClick = { privacyRefresh++ }, modifier = Modifier.fillMaxWidth()) { Text("Refresh privacy status") }
+                                    OutlinedButton(onClick = {
+                                        val settingsIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+                                        context.startActivity(settingsIntent)
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("Open Android app permission settings") }
+                                }
+                            }
                             Text("• Contacts are read only after you grant permission.\n• Call screening works only when SHADOW is selected as the call-screening app.\n• Block list, spam reports and screened-call history are stored locally.\n• Cellular calls are not recorded. AI chat text is sent to Cloudflare Workers AI; voice input uses the Android speech-recognition service.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
                             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/udaannewsnetwork-coder/-shadow-ai-callers/blob/main/docs/PRIVACY_POLICY.md"))) }, modifier = Modifier.fillMaxWidth()) { Text("Read Privacy Policy") }
                             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/udaannewsnetwork-coder/-shadow-ai-callers/blob/main/docs/TERMS_OF_USE.md"))) }, modifier = Modifier.fillMaxWidth()) { Text("Read Terms of Use") }
