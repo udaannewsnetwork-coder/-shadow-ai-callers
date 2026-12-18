@@ -55,6 +55,17 @@ class MainActivity : ComponentActivity() {
         if (result.resultCode == RESULT_OK && !spoken.isNullOrBlank()) {
             recognizedSpeech = spoken
             voiceReply = makeVoiceReply(spoken)
+            val command = spoken.lowercase(Locale.ROOT)
+            try {
+                when {
+                    command.contains("dialer") || command.contains("डायलर") || command.contains("नंबर मिलाने") ->
+                        startActivity(Intent(Intent.ACTION_DIAL))
+                    command.contains("phone settings") || command.contains("फोन सेटिंग") ->
+                        startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                }
+            } catch (_: Exception) {
+                voiceReply = "यह सुविधा इस फोन पर उपलब्ध नहीं है।"
+            }
             speechEngine?.speak(voiceReply, TextToSpeech.QUEUE_FLUSH, null, "shadow_reply")
         } else {
             voiceReply = "I could not hear that clearly. Please try again."
@@ -120,6 +131,10 @@ class MainActivity : ComponentActivity() {
                 "मैं SHADOW AI CALLERS हूँ। आपका फोन सुरक्षा और voice assistant app।"
             words.contains("help") || words.contains("मदद") || words.contains("क्या कर सकते") ->
                 "आप मुझसे समय, तारीख पूछ सकते हैं या बोल सकते हैं: Calls खोलो, AI खोलो, Home खोलो, Settings खोलो।"
+            words.contains("dialer") || words.contains("डायलर") || words.contains("नंबर मिलाने") ->
+                "फोन डायलर खोल रहा हूँ।"
+            words.contains("phone settings") || words.contains("फोन सेटिंग") ->
+                "फोन की Android Settings खोल रहा हूँ।"
             words.contains("call") || words.contains("कॉल") ->
                 "Calls स्क्रीन खोल रहा हूँ।"
             words.contains("setting") || words.contains("सेटिंग") ->
@@ -329,7 +344,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                         Button(onClick = onStartVoice, modifier = Modifier.fillMaxWidth()) {
                             Text("Start voice assistant")
                         }
-                        Text("Try saying: समय बताओ • आज की तारीख • Calls खोलो • AI खोलो • Home खोलो • Settings खोलो • तुम कौन हो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
+                        Text("Try saying: समय बताओ • आज की तारीख • Calls खोलो • AI खोलो • Home खोलो • Settings खोलो • Dialer खोलो • Phone Settings खोलो • तुम कौन हो • Help", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
                         Text("Basic Hindi speech recognition, spoken replies, date/time answers and in-app navigation commands are enabled. This is not yet a full internet-connected AI.", color = Color(0xFFADB4CC), fontSize = 11.sp)
                     }
                 }
