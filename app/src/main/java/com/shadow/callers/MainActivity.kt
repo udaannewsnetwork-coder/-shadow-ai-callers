@@ -1,5 +1,6 @@
 package com.shadow.callers
 
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
 import android.os.Build
@@ -36,10 +37,78 @@ private val Violet = Color(0xFF8B5CF6)
 private val Cyan = Color(0xFF38BDF8)
 
 class MainActivity : ComponentActivity() {
+    var recognizedSpeech by mutableStateOf("Tap the microphone and speak.")
+        private set
+    var voiceReply by mutableStateOf("SHADOW voice assistant is ready.")
+        private set
+    private var speechEngine: TextToSpeech? = null
+
+    private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == RESULT_OK && !spoken.isNullOrBlank()) {
+            recognizedSpeech = spoken
+            voiceReply = makeVoiceReply(spoken)
+            speechEngine?.speak(voiceReply, TextToSpeech.QUEUE_FLUSH, null, "shadow_reply")
+        } else {
+            voiceReply = "I could not hear that clearly. Please try again."
+        }
+    }
+    private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchVoiceRecognition() else voiceReply = "Microphone permission is needed for voice input."
+    }
     private val screeningLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ShadowApp(onEnableScreening = { requestScreeningRole() }) }
+        speechEngine = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) speechEngine?.language = Locale("hi", "IN")
+        }
+        setContent {
+            ShadowApp(
+                onEnableScreening = { requestScreeningRole() },
+                onStartVoice = { requestVoiceInput() },
+                recognizedSpeech = recognizedSpeech,
+                voiceReply = voiceReply
+            )
+        }
+    }
+
+    private fun requestVoiceInput() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            launchVoiceRecognition()
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun launchVoiceRecognition() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to SHADOW")
+        }
+        try {
+            voiceLauncher.launch(intent)
+        } catch (_: Exception) {
+            voiceReply = "Speech recognition is not available on this device."
+        }
+    }
+
+    private fun makeVoiceReply(spoken: String): String {
+        val words = spoken.lowercase(Locale.ROOT)
+        return when {
+            words.contains("hello") || words.contains("नमस्ते") || words.contains("हेलो") ->
+                "नमस्ते! मैं SHADOW हूँ। मैं आपकी मदद के लिए तैयार हूँ।"
+            words.contains("time") || words.contains("समय") ->
+                "अभी मैं basic voice mode में हूँ। समय बताने की सुविधा अगले चरण में जोड़ेंगे।"
+            else -> "मैंने सुना: $spoken। मेरा AI assistant अभी development में है।"
+        }
+    }
+
+    override fun onDestroy() {
+        speechEngine?.stop()
+        speechEngine?.shutdown()
+        speechEngine = null
+        super.onDestroy()
     }
 
     private fun requestScreeningRole() {
@@ -54,7 +123,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ShadowApp(onEnableScreening: () -> Unit) {
+private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, recognizedSpeech: String, voiceReply: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf("Home") }
     var blocked by remember { mutableStateOf(CallProtectionStore.blockedNumbers(context)) }
@@ -196,6 +265,21 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
                                 }
                             }
                         }
+                    }
+                }
+
+
+                Text("SHADOW VOICE ASSISTANT", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Default.SmartToy, contentDescription = null, tint = Cyan, modifier = Modifier.size(34.dp))
+                        Text("Speak with SHADOW", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("You said: $recognizedSpeech", color = Color(0xFFD7D8EA), fontSize = 13.sp)
+                        Text("SHADOW: $voiceReply", color = Cyan, fontSize = 13.sp)
+                        Button(onClick = onStartVoice, modifier = Modifier.fillMaxWidth()) {
+                            Text("Start voice assistant")
+                        }
+                        Text("Basic Hindi speech input and spoken replies are enabled. Full AI conversation will be connected in a later module.", color = Color(0xFFADB4CC), fontSize = 11.sp)
                     }
                 }
 
