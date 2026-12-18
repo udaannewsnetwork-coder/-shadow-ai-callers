@@ -13,6 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  api-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check SHADOW API health
+        run: |
+          curl --fail-with-body --silent --show-error https://shadow-ai-api.udaannewsnetwork.workers.dev/health | jq -e '.ok == true'
+      - name: Test live Cloud AI chat
+        run: |
+          response="$(curl --fail-with-body --silent --show-error --max-time 90 \
+            -H 'Content-Type: application/json' \
+            -d '{"messages":[{"role":"user","content":"Reply with exactly: SHADOW API OK"}]}' \
+            https://shadow-ai-api.udaannewsnetwork.workers.dev/api/chat)"
+          echo "$response" | jq -e '.reply | strings | length > 0'
+
   build:
     runs-on: ubuntu-latest
     steps:
