@@ -79,7 +79,7 @@ class ConversationActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         messages.addAll(ShadowChatStore.load(this))
         if (messages.isEmpty()) {
-            messages.add(ShadowChatMessage("SHADOW", "नमस्ते! मैं SHADOW हूँ। मुझसे हिंदी या English में बात करें। अभी मेरा Voice Brain offline basic mode में काम करता है।", System.currentTimeMillis()))
+            messages.add(ShadowChatMessage("SHADOW", "नमस्ते! मैं SHADOW हूँ। मुझसे हिंदी या English में बात करें। अब मैं Cloud AI से भी जवाब दे सकता हूँ।", System.currentTimeMillis()))
         }
         speechEngine = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
@@ -138,7 +138,7 @@ class ConversationActivity : ComponentActivity() {
                 val answer = ShadowAiClient.chat(history)
                 runOnUiThread { addAssistantMessage(answer); ShadowChatStore.save(this, messages) }
             } catch (error: Exception) {
-                runOnUiThread { addAssistantMessage("Cloud AI से जवाब नहीं मिला: " + (error.message ?: "Network error") + "। Internet और AI key जाँचें।") }
+                runOnUiThread { addAssistantMessage("Cloud AI से जवाब नहीं मिला: " + (error.message ?: "Network error") + "। Internet connection जाँचें और थोड़ी देर बाद फिर कोशिश करें।") }
             }
         }.start()
     }
