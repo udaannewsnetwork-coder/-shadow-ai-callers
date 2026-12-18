@@ -599,7 +599,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                     NoteStore.clear(context)
                     ReminderStore.clear(context)
                     ReceptionistStore.clear(context)
-                    ShadowChatStore.clearForPrivacy(context)
+                    context.getSharedPreferences("shadow_voice_brain", android.content.Context.MODE_PRIVATE).edit().remove("messages").apply()
                     context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).edit().putBoolean("ai_data_consent", false).apply()
                     aiConsentEnabled = false
                     blocked = emptySet()
