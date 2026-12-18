@@ -58,6 +58,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf("Home") }
     var blocked by remember { mutableStateOf(CallProtectionStore.blockedNumbers(context)) }
+    var spamNumbers by remember { mutableStateOf(CallProtectionStore.reportedSpamNumbers(context)) }
     var number by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
@@ -159,6 +160,38 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
                                     TextButton(onClick = {
                                         CallProtectionStore.removeBlocked(context, saved)
                                         blocked = CallProtectionStore.blockedNumbers(context)
+                                    }) { Text("Remove") }
+                                }
+                            }
+                        }
+                    }
+                }
+
+
+                Text("SPAM REPORTS", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Report a suspicious number. Reported numbers will be rejected automatically on this device.", color = Color(0xFFADB4CC), fontSize = 12.sp)
+                        Button(
+                            onClick = {
+                                if (CallProtectionStore.reportSpam(context, number)) {
+                                    spamNumbers = CallProtectionStore.reportedSpamNumbers(context)
+                                    number = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = number.isNotBlank()
+                        ) { Text("Report number as spam & block") }
+                        if (spamNumbers.isEmpty()) {
+                            Text("No spam reports yet.", color = Color(0xFFADB4CC), fontSize = 12.sp)
+                        } else {
+                            spamNumbers.sorted().forEach { saved ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Security, contentDescription = null, tint = Color(0xFFFFB86B))
+                                    Text(saved, Modifier.weight(1f).padding(start = 10.dp), color = Color.White)
+                                    TextButton(onClick = {
+                                        CallProtectionStore.removeSpamReport(context, saved)
+                                        spamNumbers = CallProtectionStore.reportedSpamNumbers(context)
                                     }) { Text("Remove") }
                                 }
                             }
