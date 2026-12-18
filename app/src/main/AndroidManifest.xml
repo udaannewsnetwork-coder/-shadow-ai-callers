@@ -30,6 +30,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ReceptionistActivity" android:exported="false" />
+        <activity android:name=".NotesActivity" android:exported="false" />
         <activity
             android:name=".CallControlActivity"
             android:exported="false"
