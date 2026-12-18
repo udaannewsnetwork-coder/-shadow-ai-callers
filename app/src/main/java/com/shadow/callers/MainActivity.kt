@@ -298,6 +298,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
     var number by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var aiConsentEnabled by remember { mutableStateOf(context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).getBoolean("ai_data_consent", false)) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
     val lastName = remember(refresh) { CallProtectionStore.lastIncomingName(context) }
     val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
@@ -528,6 +529,13 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                             Text("• Contacts are read only after you grant permission.\n• Call screening works only when SHADOW is selected as the call-screening app.\n• Block list, spam reports and screened-call history are stored locally.\n• Cellular calls are not recorded. AI chat text is sent to Cloudflare Workers AI; voice input uses the Android speech-recognition service.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
                             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/udaannewsnetwork-coder/-shadow-ai-callers/blob/main/docs/PRIVACY_POLICY.md"))) }, modifier = Modifier.fillMaxWidth()) { Text("Read Privacy Policy") }
                             OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/udaannewsnetwork-coder/-shadow-ai-callers/blob/main/docs/TERMS_OF_USE.md"))) }, modifier = Modifier.fillMaxWidth()) { Text("Read Terms of Use") }
+                            HorizontalDivider(color = Color(0xFF30364F))
+                            Text("AI CHAT CONSENT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(if (aiConsentEnabled) "Cloud AI chat permission is currently enabled. You can withdraw it here; SHADOW will ask again before sending a future message." else "Cloud AI chat permission is not enabled. SHADOW will ask before sending a message to Cloud AI.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
+                            OutlinedButton(onClick = {
+                                context.getSharedPreferences("shadow_privacy", android.content.Context.MODE_PRIVATE).edit().putBoolean("ai_data_consent", false).apply()
+                                aiConsentEnabled = false
+                            }, modifier = Modifier.fillMaxWidth(), enabled = aiConsentEnabled) { Text("Withdraw Cloud AI chat consent") }
                             HorizontalDivider(color = Color(0xFF30364F))
                             Text("DATA MANAGEMENT", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Text("Use the Calls section to review screened calls and clear the local history. Clearing history does not remove your block list or spam reports.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
