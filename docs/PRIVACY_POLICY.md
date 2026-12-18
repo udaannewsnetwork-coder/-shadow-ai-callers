@@ -44,7 +44,8 @@ This policy may change when features, data flows or service providers change. Th
 
 ## 9. Contact
 
-**Publisher contact: TO BE ADDED BEFORE PUBLIC RELEASE.** The publisher must add a monitored email or other reliable contact channel here and in the app-store listing before production release.
+**Publisher: Praveen**  
+**Privacy and support contact: udaannewsnetwork@gmail.com**
 
 ---
 
