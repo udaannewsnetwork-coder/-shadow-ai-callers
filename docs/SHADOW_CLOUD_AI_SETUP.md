@@ -13,7 +13,7 @@ No end user should enter a Cloudflare secret, API key, or access token. The Andr
 
 ## Server-side controls and launch warning
 
-The Worker validates request size and message structure. Every POST request is checked by a SQLite-backed Cloudflare Durable Object. Each client IP is assigned its own Durable Object and currently receives a fair-use threshold of 60 POST requests per rolling fixed window of 60 seconds. The counter is persisted in Durable Object storage rather than an in-memory Worker-isolate map.
+The Worker validates request size and message structure. Every POST request is checked by a SQLite-backed Cloudflare Durable Object. Each client IP is assigned its own Durable Object and currently receives a fair-use threshold of 60 POST requests per fixed window of 60 seconds. The counter is persisted in Durable Object storage rather than an in-memory Worker-isolate map.
 
 This is per-IP abuse protection, not user identity or a guarantee of unlimited service. Users behind the same public IP may share the threshold, and IP rotation can bypass IP-based limits. Cloudflare Workers AI quotas, availability, and possible usage costs still apply. Monitor actual usage and configure account-level billing/usage alerts or limits where available before a broad launch. Do not advertise unlimited free AI.
 
