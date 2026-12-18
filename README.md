@@ -7,6 +7,8 @@ Android-first calling assistant built with Kotlin and Jetpack Compose.
 - Android call-screening role request
 - Incoming caller number capture through Android's Call Screening API (when the role is enabled and the device supplies the number)
 - On-device blocked-number list
+- User-submitted local spam reports with automatic rejection
+- Hindi speech recognition and spoken assistant replies (basic voice prototype)
 - Automatic rejection of numbers in the user's block list
 - Last screened number and allow/block result shown in the app
 - No call audio recording and no phone-number cloud upload
@@ -15,7 +17,7 @@ Android-first calling assistant built with Kotlin and Jetpack Compose.
 1. Verified caller-name and spam reputation lookup
 2. Expanded spam/fraud protection and user controls
 3. Call history and caller notes
-4. Voice assistant and voice-command experience
+4. Expand voice assistant into a full conversational AI
 5. Final integration, device testing, and APK release
 
 ## Build a debug APK
