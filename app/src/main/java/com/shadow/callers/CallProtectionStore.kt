@@ -11,7 +11,6 @@ object CallProtectionStore {
     private const val KEY_LAST_TIME = "last_incoming_time"
     private const val KEY_LAST_BLOCKED = "last_call_was_blocked"
     private const val KEY_HISTORY = "screened_call_history"
-    private const val KEY_HISTORY = "screened_call_history"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -70,7 +69,7 @@ object CallProtectionStore {
     fun callHistory(context: Context): List<ScreenedCall> =
         prefs(context).getStringSet(KEY_HISTORY, emptySet()).orEmpty()
             .mapNotNull { row ->
-                val parts = row.split("|", limit = 3)
+                val parts = row.split("|", limit = 4)
                 if (parts.size < 3) null else {
                     val timestamp = parts[0].toLongOrNull() ?: return@mapNotNull null
                     ScreenedCall(parts[2], timestamp, parts[1] == "1", parts.getOrElse(3) { "" })
