@@ -21,11 +21,23 @@ jobs:
           curl --fail-with-body --silent --show-error https://shadow-ai-api.udaannewsnetwork.workers.dev/health | jq -e '.ok == true'
       - name: Test live Cloud AI chat
         run: |
-          response="$(curl --fail-with-body --silent --show-error --max-time 90 \
+          set +e
+          response="$(curl --silent --show-error --max-time 90 \
             -H 'Content-Type: application/json' \
             -d '{"messages":[{"role":"user","content":"Reply with exactly: SHADOW API OK"}]}' \
+            -w '\nHTTP_STATUS:%{http_code}' \
             https://shadow-ai-api.udaannewsnetwork.workers.dev/api/chat)"
-          echo "$response" | jq -e '.reply | strings | length > 0'
+          curl_status=$?
+          set -e
+          echo "$response"
+          echo "curl_exit=$curl_status"
+          body="${response%$'\n'HTTP_STATUS:*}"
+          status="${response##*HTTP_STATUS:}"
+          if [ "$curl_status" -ne 0 ] || [ "$status" != "200" ]; then
+            echo "Cloud AI chat failed with HTTP $status"
+            exit 1
+          fi
+          echo "$body" | jq -e '.reply | strings | length > 0'
 
   build:
     runs-on: ubuntu-latest
