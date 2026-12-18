@@ -72,6 +72,8 @@ class ShadowInCallService : InCallService() {
         setAudioRoute(if (enabled) CallAudioState.ROUTE_SPEAKER else CallAudioState.ROUTE_EARPIECE)
     }
 
+    fun toggleMute() { setMuted(!(callAudioState?.isMuted ?: false)) }
+
     companion object {
         const val CHANNEL_ID = "shadow_call_controls"
         const val NOTIFICATION_ID = 7601
@@ -83,5 +85,6 @@ class ShadowInCallService : InCallService() {
             private set
         @Volatile private var serviceInstance: ShadowInCallService? = null
         fun speaker(enabled: Boolean) { serviceInstance?.setSpeaker(enabled) }
+        fun toggleMute() { serviceInstance?.toggleMute() }
     }
 }
