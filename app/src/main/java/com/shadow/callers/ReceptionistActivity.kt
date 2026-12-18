@@ -56,6 +56,27 @@ class ReceptionistActivity : ComponentActivity() {
                         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF171B2D))) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("Connection status: Not connected", color = Color(0xFFFFC078))
+                                Text("JIO SIM FORWARDING SETUP", color = Color(0xFF38BDF8), style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "1. First obtain an Indian 10-digit Exotel virtual number and activate its AI voicebot routing.\n2. Open MyJio → Profile → Mobile Settings → Service Settings → Call Forwarding → Voice.\n3. Choose When Unanswered, When Busy, When Unreachable, or Always Forward.\n4. Complete SIM verification and enter the Exotel number.\n5. Confirm the setting in MyJio.",
+                                    color = Color(0xFFD7D8EA),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    "Jio says forwarding is free with an active plan. It does not support forwarding to international numbers, BSNL numbers, or your own Jio number. You can disable forwarding later in MyJio.",
+                                    color = Color(0xFFADB4CC),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://www.jio.com/help/faq/mobile/services/hd-voice/how-can-i-activate-call-forwarding-service/")
+                                        )
+                                        context.startActivity(intent)
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Open official Jio forwarding instructions") }
                                 Text(
                                     "SIM forwarding and a VoIP/SIP provider must be configured before SHADOW can answer callers. No call audio is being captured yet.",
                                     color = Color(0xFFD7D8EA),
