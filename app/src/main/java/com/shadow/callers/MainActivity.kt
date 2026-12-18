@@ -3,6 +3,11 @@ package com.shadow.callers
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
