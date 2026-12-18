@@ -460,6 +460,15 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                 if (selected == "AI") {
                 Text("SHADOW VOICE ASSISTANT", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("NEW • SMART CONVERSATION", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Talk to SHADOW in Hindi or English. Type or use your microphone, hear spoken replies, and keep a local chat history.", color = Color(0xFFD7D8EA), fontSize = 13.sp)
+                        Button(onClick = { context.startActivity(Intent(context, ConversationActivity::class.java)) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Open SHADOW Voice Brain")
+                        }
+                    }
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(Icons.Default.SmartToy, contentDescription = null, tint = Cyan, modifier = Modifier.size(34.dp))
                         Text("Speak with SHADOW", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
