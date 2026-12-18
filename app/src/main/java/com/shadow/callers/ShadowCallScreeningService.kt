@@ -4,15 +4,18 @@ import android.telecom.Call
 import android.telecom.CallScreeningService
 
 /**
- * Safe starter call-screening service.
- * It currently allows every call and does not record, silence, or block calls.
- * User must explicitly grant the Android Call Screening role in system settings.
+ * Reads incoming caller number and applies the user's on-device block list.
+ * No audio is recorded and no phone number is uploaded.
  */
 class ShadowCallScreeningService : CallScreeningService() {
     override fun onScreenCall(callDetails: Call.Details) {
+        val number = callDetails.handle?.schemeSpecificPart.orEmpty()
+        val shouldBlock = number.isNotBlank() && CallProtectionStore.isBlocked(this, number)
+        CallProtectionStore.saveIncoming(this, number, shouldBlock)
+
         val response = CallResponse.Builder()
-            .setDisallowCall(false)
-            .setRejectCall(false)
+            .setDisallowCall(shouldBlock)
+            .setRejectCall(shouldBlock)
             .setSilenceCall(false)
             .setSkipCallLog(false)
             .setSkipNotification(false)
