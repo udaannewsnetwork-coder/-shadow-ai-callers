@@ -2,7 +2,6 @@ package com.shadow.callers
 
 import android.app.role.RoleManager
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,6 +18,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,11 +39,7 @@ class MainActivity : ComponentActivity() {
     private val screeningLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            ShadowApp(
-                onEnableScreening = { requestScreeningRole() }
-            )
-        }
+        setContent { ShadowApp(onEnableScreening = { requestScreeningRole() }) }
     }
 
     private fun requestScreeningRole() {
@@ -59,7 +55,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ShadowApp(onEnableScreening: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf("Home") }
+    var blocked by remember { mutableStateOf(CallProtectionStore.blockedNumbers(context)) }
+    var number by remember { mutableStateOf("") }
+    var refresh by remember { mutableIntStateOf(0) }
+    val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
+    val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Violet,
         secondary = Cyan, onBackground = Color.White, onSurface = Color.White
@@ -71,14 +74,12 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
                         selected = selected == item,
                         onClick = { selected = item },
                         icon = {
-                            Icon(
-                                when(item) {
-                                    "Calls" -> Icons.Default.History
-                                    "AI" -> Icons.Default.SmartToy
-                                    "Settings" -> Icons.Default.Settings
-                                    else -> Icons.Default.Call
-                                }, contentDescription = item
-                            )
+                            Icon(when(item) {
+                                "Calls" -> Icons.Default.History
+                                "AI" -> Icons.Default.SmartToy
+                                "Settings" -> Icons.Default.Settings
+                                else -> Icons.Default.Call
+                            }, contentDescription = item)
                         },
                         label = { Text(item) }
                     )
@@ -88,7 +89,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
             Column(
                 Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -96,28 +97,78 @@ private fun ShadowApp(onEnableScreening: () -> Unit) {
                         Text("AI CALLERS", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     }
                     Surface(shape = RoundedCornerShape(50), color = Color(0xFF202640)) {
-                        Text("BETA  1.0", Modifier.padding(horizontal = 13.dp, vertical = 8.dp), color = Cyan, fontSize = 11.sp)
+                        Text("BUILDING", Modifier.padding(horizontal = 13.dp, vertical = 8.dp), color = Cyan, fontSize = 11.sp)
                     }
                 }
+
                 Box(
-                    Modifier.fillMaxWidth().height(180.dp)
+                    Modifier.fillMaxWidth().height(165.dp)
                         .background(Brush.linearGradient(listOf(Color(0xFF30205D), Color(0xFF102B45))), RoundedCornerShape(24.dp))
                         .padding(20.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("YOUR CALLS. YOUR CONTROL.", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                        Text("A smarter way to identify and manage incoming calls.", color = Color(0xFFD7D8EA), fontSize = 13.sp)
-                        Surface(color = Violet, shape = RoundedCornerShape(12.dp)) {
-                            Text("AI ASSISTANT • READY TO SET UP", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("Caller details and protection, managed on your device.", color = Color(0xFFD7D8EA), fontSize = 13.sp)
+                        Text("LOCAL PRIVACY • NO NUMBER UPLOAD", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Text("LIVE CALLER ID", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Last incoming number", color = Cyan, fontWeight = FontWeight.Bold)
+                        Text(if (lastNumber.isBlank()) "No incoming call captured yet" else lastNumber, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        if (lastNumber.isNotBlank()) {
+                            Text(if (lastBlocked) "SHADOW blocked this number" else "Call was allowed", color = if (lastBlocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0), fontSize = 12.sp)
+                        }
+                        OutlinedButton(onClick = { refresh++ }) { Text("Refresh call info") }
+                        Text("Caller name lookup will be connected after a verified caller database is added.", color = Color(0xFFADB4CC), fontSize = 11.sp)
+                    }
+                }
+
+                Text("CALL PROTECTION", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                FeatureCard(Icons.Default.Security, "Android call screening", "Allow SHADOW to inspect incoming call numbers and apply your block list.", "Enable screening", onEnableScreening)
+
+                Text("BLOCK LIST  •  ${blocked.size} NUMBERS", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = number, onValueChange = { number = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Phone number to block") },
+                            placeholder = { Text("+91XXXXXXXXXX") },
+                            singleLine = true
+                        )
+                        Button(
+                            onClick = {
+                                if (CallProtectionStore.addBlocked(context, number)) {
+                                    blocked = CallProtectionStore.blockedNumbers(context)
+                                    number = ""
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Add to block list") }
+                        if (blocked.isEmpty()) {
+                            Text("No blocked numbers yet.", color = Color(0xFFADB4CC), fontSize = 12.sp)
+                        } else {
+                            blocked.sorted().forEach { saved ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Block, contentDescription = null, tint = Color(0xFFFF8A80))
+                                    Text(saved, Modifier.weight(1f).padding(start = 10.dp), color = Color.White)
+                                    TextButton(onClick = {
+                                        CallProtectionStore.removeBlocked(context, saved)
+                                        blocked = CallProtectionStore.blockedNumbers(context)
+                                    }) { Text("Remove") }
+                                }
+                            }
                         }
                     }
                 }
-                Text("CALL PROTECTION", color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                FeatureCard(Icons.Default.Security, "Call screening", "Enable Android's call screening role to let SHADOW inspect incoming call details.", "Enable", onEnableScreening)
-                FeatureCard(Icons.Default.History, "Call history", "Call history and caller notes will appear here as these features are added.", "Coming soon", {})
-                FeatureCard(Icons.Default.SmartToy, "AI call assistant", "AI conversation, Hindi voice replies and call summaries are planned for the next development phase.", "In development", {})
-                Text("Privacy first: SHADOW does not record or transmit your calls in this starter version.", color = Color(0xFF929AB5), fontSize = 11.sp)
+
+                FeatureCard(Icons.Default.History, "Call history", "Recent screening results are stored locally; full call-log integration is a later module.", "In development", {})
+                FeatureCard(Icons.Default.SmartToy, "AI voice assistant", "Voice commands and assistant conversations will be added after caller protection modules.", "Next module", {})
+                Text("Privacy: blocked numbers and the last screened number stay on this phone. SHADOW does not record calls.", color = Color(0xFF929AB5), fontSize = 11.sp)
             }
         }
     }
