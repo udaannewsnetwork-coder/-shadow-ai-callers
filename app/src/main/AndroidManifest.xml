@@ -30,6 +30,7 @@
                 <data android:scheme="tel" />
             </intent-filter>
         </activity>
+        <activity android:name=".ConversationActivity" android:exported="false" />
         <activity android:name=".ReceptionistActivity" android:exported="false" />
         <activity android:name=".NotesActivity" android:exported="false" />
         <activity android:name=".ReminderActivity" android:exported="false" />
