@@ -1,20 +1,32 @@
 # SHADOW AI CALLERS
 
-Android-first, zero-budget AI calling assistant project.
+Android-first calling assistant built with Kotlin and Jetpack Compose.
 
-## Version 1.0 starter
-- Kotlin + Jetpack Compose dark UI
+## Current development modules
+- Dark SHADOW AI CALLERS interface
 - Android call-screening role request
-- Safe screening service baseline: all calls are allowed
-- No call recording, cloud upload, or automatic blocking
+- Incoming caller number capture through Android's Call Screening API (when the role is enabled and the device supplies the number)
+- On-device blocked-number list
+- Automatic rejection of numbers in the user's block list
+- Last screened number and allow/block result shown in the app
+- No call audio recording and no phone-number cloud upload
+
+## Planned modules
+1. Verified caller-name and spam reputation lookup
+2. Expanded spam/fraud protection and user controls
+3. Call history and caller notes
+4. Voice assistant and voice-command experience
+5. Final integration, device testing, and APK release
 
 ## Build a debug APK
-The GitHub Actions workflow builds the APK automatically on pushes to `main`.
+The GitHub Actions workflow is configured to build the APK on pushes to `main`.
 
 1. Open **Actions** in this repository.
 2. Select **Build Android APK**.
-3. Run the workflow if it has not started automatically.
-4. Open the successful run and download the `shadow-ai-callers-debug-apk` artifact.
+3. Open a successful run and download the `shadow-ai-callers-debug-apk` artifact.
 
-## Important
-The AI assistant, live transcription, caller reputation database, and automated call answering are not implemented yet. Android call screening APIs do not provide unrestricted access to call audio. Future features must respect Android permissions, user consent, applicable law, and device/OEM limitations.
+## Important limitations
+- Caller ID currently captures the incoming number; it does not yet know the name of every unknown caller. A trustworthy caller/reputation data source is still required.
+- Call screening depends on Android support and the user assigning SHADOW the Call Screening role.
+- Android call screening does not provide unrestricted access to call audio. Voice assistant and any call-audio features must respect Android permissions, user consent, applicable law, and device/OEM limitations.
+- This is an in-progress build. Full testing will happen after the planned modules are integrated.
