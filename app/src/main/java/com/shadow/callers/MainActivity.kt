@@ -12,6 +12,8 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 import java.util.Date
 import java.text.SimpleDateFormat
+import org.json.JSONArray
+import org.json.JSONObject
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -555,6 +557,15 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
                                     Text("Blocked numbers: ${CallProtectionStore.blockedNumbers(context).size}  •  Spam reports: ${CallProtectionStore.reportedSpamNumbers(context).size}\nScreened calls: ${CallProtectionStore.callHistory(context).size}  •  Notes: ${NoteStore.getAll(context).size}\nReminders: ${ReminderStore.all(context).size}  •  Receptionist transcripts: ${ReceptionistStore.conversations(context).size}", color = Color(0xFFD7D8EA), fontSize = 12.sp, lineHeight = 18.sp)
                                     OutlinedButton(onClick = { privacyRefresh++ }, modifier = Modifier.fillMaxWidth()) { Text("Refresh privacy status") }
                                     OutlinedButton(onClick = { showClearAllDataDialog = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))) { Text("Clear all local SHADOW data") }
+                                    OutlinedButton(onClick = {
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/json"
+                                            putExtra(Intent.EXTRA_SUBJECT, "SHADOW AI CALLERS local data export")
+                                            putExtra(Intent.EXTRA_TEXT, buildLocalDataExport(context))
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, "Export SHADOW data"))
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("Export my local data") }
+                                    Text("Export creates a JSON copy using Android’s share sheet. Choose a trusted destination and keep the file private; it may contain phone numbers, notes and chat messages.", color = Color(0xFFFFC078), fontSize = 11.sp, lineHeight = 16.sp)
                                     Text("This deletes SHADOW's saved block/spam lists, screened-call history, notes, reminders, receptionist transcripts and AI chat history from this phone. It does not delete data already sent to Cloudflare or change Android permissions.", color = Color(0xFFFFC078), fontSize = 11.sp, lineHeight = 16.sp)
                                     OutlinedButton(onClick = {
                                         val settingsIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
@@ -632,6 +643,55 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit,
         )
     }
 
+}
+
+
+private fun buildLocalDataExport(context: Context): String {
+    val blocked = JSONArray().apply { CallProtectionStore.blockedNumbers(context).sorted().forEach { put(it) } }
+    val spam = JSONArray().apply { CallProtectionStore.reportedSpamNumbers(context).sorted().forEach { put(it) } }
+    val calls = JSONArray().apply {
+        CallProtectionStore.callHistory(context).forEach { call ->
+            put(JSONObject().put("number", call.number).put("displayName", call.displayName)
+                .put("timestamp", call.timestamp).put("blocked", call.blocked))
+        }
+    }
+    val notes = JSONArray().apply {
+        NoteStore.getAll(context).forEach { note ->
+            put(JSONObject().put("id", note.id).put("text", note.text).put("createdAt", note.createdAt))
+        }
+    }
+    val reminders = JSONArray().apply {
+        ReminderStore.all(context).forEach { item ->
+            put(JSONObject().put("id", item.id).put("title", item.title)
+                .put("triggerAt", item.triggerAt).put("repeat", item.repeat))
+        }
+    }
+    val receptionist = JSONArray().apply {
+        ReceptionistStore.conversations(context).forEach { conversation ->
+            val lines = JSONArray().apply {
+                conversation.lines.forEach { line ->
+                    put(JSONObject().put("speaker", line.speaker).put("text", line.text).put("timestamp", line.timestamp))
+                }
+            }
+            put(JSONObject().put("id", conversation.id).put("caller", conversation.caller)
+                .put("startedAt", conversation.startedAt).put("status", conversation.status).put("lines", lines))
+        }
+    }
+    val chatRaw = context.getSharedPreferences("shadow_voice_brain", Context.MODE_PRIVATE)
+        .getString("messages", "[]") ?: "[]"
+    val chat = try { JSONArray(chatRaw) } catch (_: Exception) { JSONArray() }
+    return JSONObject()
+        .put("app", "SHADOW AI CALLERS")
+        .put("exportedAt", System.currentTimeMillis())
+        .put("formatVersion", 1)
+        .put("blockedNumbers", blocked)
+        .put("spamReports", spam)
+        .put("screenedCalls", calls)
+        .put("notes", notes)
+        .put("reminders", reminders)
+        .put("receptionistTranscripts", receptionist)
+        .put("aiChatHistory", chat)
+        .toString(2)
 }
 
 @Composable
