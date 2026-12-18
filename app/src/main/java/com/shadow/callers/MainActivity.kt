@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
         if (granted) launchVoiceRecognition() else voiceReply = "Microphone permission is needed for voice input."
     }
     private val screeningLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    private val dialerRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechEngine = TextToSpeech(this) { status ->
@@ -147,6 +148,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ShadowApp(
                 onEnableScreening = { requestScreeningRole() },
+                onEnableDialer = { requestDialerRole() },
                 onStartVoice = { requestVoiceInput() },
                 onEnableContactNames = { requestContactPermission() },
                 recognizedSpeech = recognizedSpeech,
@@ -260,6 +262,16 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun requestDialerRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(Context.ROLE_SERVICE) as RoleManager
+            if (roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) &&
+                !roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                dialerRoleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+            }
+        }
+    }
+
     private fun requestScreeningRole() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roleManager = getSystemService(Context.ROLE_SERVICE) as RoleManager
@@ -272,7 +284,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, onEnableContactNames: () -> Unit, recognizedSpeech: String, voiceReply: String) {
+private fun ShadowApp(onEnableScreening: () -> Unit, onEnableDialer: () -> Unit, onStartVoice: () -> Unit, onEnableContactNames: () -> Unit, recognizedSpeech: String, voiceReply: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableStateOf("Home") }
     var blocked by remember { mutableStateOf(CallProtectionStore.blockedNumbers(context)) }
@@ -504,6 +516,8 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, o
                             Text("Use the Calls section to review screened calls and clear the local history. Clearing history does not remove your block list or spam reports.", color = Color(0xFFD7D8EA), fontSize = 13.sp, lineHeight = 19.sp)
                             OutlinedButton(onClick = onEnableContactNames, modifier = Modifier.fillMaxWidth()) { Text("Manage contacts permission") }
                             OutlinedButton(onClick = onEnableScreening, modifier = Modifier.fillMaxWidth()) { Text("Manage call screening role") }
+                            OutlinedButton(onClick = onEnableDialer, modifier = Modifier.fillMaxWidth()) { Text("Enable SHADOW call controls (default dialer)") }
+                            Text("Default dialer role is required for SHADOW to show incoming-call and answer/end controls.", color = Color(0xFFADB4CC), fontSize = 11.sp)
                         }
                     }
                 }
