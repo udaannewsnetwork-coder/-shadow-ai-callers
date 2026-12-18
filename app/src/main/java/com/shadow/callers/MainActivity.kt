@@ -139,7 +139,13 @@ class MainActivity : ComponentActivity() {
         if (granted) launchVoiceRecognition() else voiceReply = "Microphone permission is needed for voice input."
     }
     private val screeningLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
-    private val dialerRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val dialerRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         speechEngine = TextToSpeech(this) { status ->
