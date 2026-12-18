@@ -92,6 +92,16 @@ object CallProtectionStore {
             .apply()
     }
 
+    fun clearCallHistory(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_HISTORY)
+            .remove(KEY_LAST_NUMBER)
+            .remove("last_incoming_name")
+            .remove(KEY_LAST_TIME)
+            .remove(KEY_LAST_BLOCKED)
+            .apply()
+    }
+
     fun lastIncoming(context: Context): String =
         prefs(context).getString(KEY_LAST_NUMBER, "").orEmpty()
 
