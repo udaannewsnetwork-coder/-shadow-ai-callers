@@ -92,6 +92,18 @@ object CallProtectionStore {
             .apply()
     }
 
+    fun clearAll(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_BLOCKED)
+            .remove(KEY_SPAM)
+            .remove(KEY_HISTORY)
+            .remove(KEY_LAST_NUMBER)
+            .remove("last_incoming_name")
+            .remove(KEY_LAST_TIME)
+            .remove(KEY_LAST_BLOCKED)
+            .apply()
+    }
+
     fun clearCallHistory(context: Context) {
         prefs(context).edit()
             .remove(KEY_HISTORY)
