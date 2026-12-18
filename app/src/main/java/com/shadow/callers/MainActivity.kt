@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -137,6 +139,7 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, r
     var refresh by remember { mutableIntStateOf(0) }
     val lastNumber = remember(refresh) { CallProtectionStore.lastIncoming(context) }
     val lastBlocked = remember(refresh) { CallProtectionStore.lastCallWasBlocked(context) }
+    val callHistory = remember(refresh) { CallProtectionStore.callHistory(context) }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Violet,
@@ -288,7 +291,34 @@ private fun ShadowApp(onEnableScreening: () -> Unit, onStartVoice: () -> Unit, r
                     }
                 }
 
-                FeatureCard(Icons.Default.History, "Call history", "Recent screening results are stored locally; full call-log integration is a later module.", "In development", {})
+                Text("RECENT CALL HISTORY  •  " + callHistory.size, color = Color(0xFFAEB5D0), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Screened incoming calls", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { refresh++ }) { Text("Refresh") }
+                        }
+                        if (callHistory.isEmpty()) {
+                            Text("No screened calls recorded yet.", color = Color(0xFFADB4CC), fontSize = 12.sp)
+                        } else {
+                            callHistory.take(20).forEach { entry ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        if (entry.blocked) Icons.Default.Block else Icons.Default.Call,
+                                        contentDescription = null,
+                                        tint = if (entry.blocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0)
+                                    )
+                                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                        Text(entry.number.ifBlank { "Private / unavailable number" }, color = Color.White, fontWeight = FontWeight.Medium)
+                                        Text(SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(entry.timestamp)), color = Color(0xFFADB4CC), fontSize = 11.sp)
+                                    }
+                                    Text(if (entry.blocked) "Blocked" else "Allowed", color = if (entry.blocked) Color(0xFFFF8A80) else Color(0xFF9BE7B0), fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        Text("This history contains calls SHADOW screened, not every call on your phone.", color = Color(0xFFADB4CC), fontSize = 11.sp)
+                    }
+                }
                 FeatureCard(Icons.Default.SmartToy, "AI voice assistant", "Voice commands and assistant conversations will be added after caller protection modules.", "Next module", {})
                 Text("Privacy: blocked numbers and the last screened number stay on this phone. SHADOW does not record calls.", color = Color(0xFF929AB5), fontSize = 11.sp)
             }
