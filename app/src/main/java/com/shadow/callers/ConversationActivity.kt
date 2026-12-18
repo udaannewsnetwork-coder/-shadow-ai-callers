@@ -33,7 +33,7 @@ import java.util.Locale
 
 private data class ShadowChatMessage(val speaker: String, val text: String, val time: Long)
 
-internal object ShadowChatStore {
+private object ShadowChatStore {
     private const val PREFS = "shadow_voice_brain"
     private const val KEY_MESSAGES = "messages"
 
@@ -62,9 +62,6 @@ internal object ShadowChatStore {
         context.getSharedPreferences(PREFS, 0).edit().remove(KEY_MESSAGES).apply()
     }
 
-    fun clearForPrivacy(context: android.content.Context) {
-        clear(context)
-    }
 }
 
 class ConversationActivity : ComponentActivity() {
