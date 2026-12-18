@@ -81,6 +81,10 @@ class ConversationActivity : ComponentActivity() {
         if (messages.isEmpty()) {
             messages.add(ShadowChatMessage("SHADOW", "नमस्ते! मैं SHADOW हूँ। मुझसे हिंदी या English में बात करें। अब मैं Cloud AI से भी जवाब दे सकता हूँ।", System.currentTimeMillis()))
         }
+        val privacyPrefs = getSharedPreferences("shadow_privacy", MODE_PRIVATE)
+        var aiConsentGiven by mutableStateOf(privacyPrefs.getBoolean("ai_data_consent", false))
+        var showAiConsentDialog by mutableStateOf(false)
+        var pendingConsentQuestion by mutableStateOf<String?>(null)
         speechEngine = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 speechEngine?.language = Locale("hi", "IN")
@@ -93,8 +97,26 @@ class ConversationActivity : ComponentActivity() {
         setContent {
             ConversationScreen(
                 messages = messages,
-                onSend = { sendMessage(it) },
+                onSend = { question ->
+                    if (aiConsentGiven) sendMessage(question)
+                    else {
+                        pendingConsentQuestion = question
+                        showAiConsentDialog = true
+                    }
+                },
                 onMic = { requestSpeechInput() },
+                showAiConsentDialog = showAiConsentDialog,
+                onConsentAccept = {
+                    privacyPrefs.edit().putBoolean("ai_data_consent", true).apply()
+                    aiConsentGiven = true
+                    showAiConsentDialog = false
+                    pendingConsentQuestion?.let { sendMessage(it) }
+                    pendingConsentQuestion = null
+                },
+                onConsentDismiss = {
+                    showAiConsentDialog = false
+                    pendingConsentQuestion = null
+                },
                 onClear = {
                     messages.clear()
                     ShadowChatStore.clear(this)
@@ -204,6 +226,9 @@ private fun ConversationScreen(
     messages: List<ShadowChatMessage>,
     onSend: (String) -> Unit,
     onMic: () -> Unit,
+    showAiConsentDialog: Boolean,
+    onConsentAccept: () -> Unit,
+    onConsentDismiss: () -> Unit,
     onClear: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
@@ -213,6 +238,17 @@ private fun ConversationScreen(
         primary = Color(0xFF8B5CF6),
         secondary = Color(0xFF38BDF8)
     )) {
+        if (showAiConsentDialog) {
+            AlertDialog(
+                onDismissRequest = onConsentDismiss,
+                title = { Text("Cloud AI data notice") },
+                text = {
+                    Text("SHADOW भेजे गए chat text और हाल की बातचीत के कुछ messages को जवाब बनाने के लिए Cloudflare Workers AI पर भेजता है। Chat history इस फोन पर भी सेव रहती है। Microphone से बोले गए शब्द Android के speech-recognition service से text में बदले जाते हैं। संवेदनशील जानकारी, password या OTP न भेजें। जारी रखने के लिए सहमति दें।")
+                },
+                confirmButton = { TextButton(onClick = onConsentAccept) { Text("Agree & continue") } },
+                dismissButton = { TextButton(onClick = onConsentDismiss) { Text("Not now") } }
+            )
+        }
         Scaffold(
             containerColor = Color(0xFF090B16),
             topBar = {
