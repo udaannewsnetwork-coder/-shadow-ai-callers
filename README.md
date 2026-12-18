@@ -14,8 +14,8 @@ Android-first calling assistant built with Kotlin and Jetpack Compose.
 - No call audio recording and no phone-number cloud upload
 
 ## New development
-- Cloudflare Workers AI chat client integrated into the Voice Brain UI (requires one-time `SHADOW_API_TOKEN` secret setup; see `docs/SHADOW_CLOUD_AI_SETUP.md`).
-- Chat requests use the existing `shadow-ai-api` Worker; the token is entered in-app and is not hardcoded in the APK.
+- Public Cloudflare Workers AI chat endpoint connected to the Voice Brain; end users do not enter API keys or Cloudflare secrets.
+- Provider credentials and AI bindings remain server-side; public endpoint currently has a best-effort per-IP request limit. Configure durable Cloudflare rate limiting and usage monitoring before a nationwide launch.
 
 ## Planned modules
 1. Verified caller-name and spam reputation lookup
