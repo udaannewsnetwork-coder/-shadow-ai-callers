@@ -48,7 +48,6 @@ class MainActivity : ComponentActivity() {
         private set
     var voiceReply by mutableStateOf("SHADOW voice assistant is ready.")
     private val contactsPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-        private set
     private var speechEngine: TextToSpeech? = null
 
     private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
